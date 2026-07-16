@@ -31,49 +31,50 @@ heap, su grafi Barabasi-Albert, Erdos-Renyi e griglie 2D.
 └── results/                          # Output generato (CSV, tabelle, grafici)
 ```
 
-## Perche i test "non funzionavano"
+## Compilazione ed Esecuzione
 
-Il codice di `tests/test_dary.cpp`, `tests/test_pairing.cpp` e
-`tests/test_heap_pilot.cpp` era gia corretto: il problema era solo che gli
-header vanno inclusi come `"graph/graph.hpp"` e
-`"dijkstra/dijkstra_binary.hpp"`, quindi serve la cartella `src/` (che
-contiene le due sottocartelle `graph/` e `dijkstra/`) passata al compilatore
-con `-I src` (o, con CMake, `include_directories`). Con la struttura sopra e
-il `CMakeLists.txt` incluso, tutto compila ed esegue senza modifiche al
-codice.
+Scegli il metodo di compilazione preferito a seconda del tuo ambiente.
 
-## Build
+Opzione A: Usando CMake (Consigliato)
+Assicurati di compilare in modalità Release per abilitare le ottimizzazioni del compilatore (-O3), indispensabili per ottenere tempi di esecuzione realistici nei benchmark.
 
-```bash
+Bash
+# 1. Configura e compila il progetto
 mkdir build && cd build
 cmake .. -DCMAKE_BUILD_TYPE=Release
 cmake --build . -j
-```
 
-`CMAKE_BUILD_TYPE=Release` (-O2) e importante: senza ottimizzazioni i tempi
-misurati dal benchmark non sono realistici e diventano molto piu lenti.
+# 2. Esegui la suite di test automatizzata
+ctest --output-on-failure
 
-## Eseguire i test delle strutture dati
+# 3. Oppure esegui i singoli test manualmente
+./test_dary
+./test_pairing
+./test_heap_pilot 50000 20000 15000 15000 42
+Opzione B: Compilazione Manuale (g++ su MSYS2 UCRT64)
+Se preferisci non usare CMake, posizionati nella root del progetto e lancia i singoli comandi di compilazione:
 
-```bash
-ctest --output-on-failure        # esegue tutti e 3 i test
-./build/test_dary                # oppure singolarmente
-./build/test_pairing
-./build/test_heap_pilot
-```
+Bash
+# Compila i test e il benchmark abilitando l'ottimizzazione -O3
+g++ -O3 -std=c++17 -Isrc tests/test_heap_pilot.cpp -o test_heap_pilot.exe
+g++ -O3 -std=c++17 -Isrc tests/test_dary.cpp -o test_dary.exe
+g++ -O3 -std=c++17 -Isrc tests/test_pairing.cpp -o test_pairing.exe
+g++ -O3 -std=c++17 -Isrc src/benchmark.cpp -o benchmark.exe
 
-## Eseguire il benchmark ed esportare i risultati
 
-Sia `benchmark` sia `scripts/make_table.py` usano il percorso relativo
-`results/...`, quindi vanno lanciati **dalla root del progetto** (non da
-dentro `build/` o `scripts/`):
+## Eseguire il benchmark ed analizzare i dati
 
-```bash
-./build/benchmark                  # genera results/benchmark_results.csv
-python3 scripts/make_table.py      # genera tabelle (csv+md) e grafici in results/
-```
+Sia l'eseguibile del benchmark sia lo script Python usano percorsi relativi riferiti alla cartella results/. Esegui sempre i comandi dalla root del progetto (non da dentro build/ o scripts/).
 
-## Famiglie di grafi testate
+Bash
+# 1. Genera il file di dati grezzi (results/benchmark_results.csv)
+./build/benchmark.exe   # (oppure ./benchmark.exe se hai compilato manualmente)
+
+# 2. Elabora i dati e genera tabelle formattate e grafici
+python scripts/make_table.py
+
+## Famiglie di grafi generate nel Benchmark
+Il benchmark valuta le prestazioni delle code variando la densità e la dimensione dei grafi su 5 scenari principali:
 
 | Famiglia       | Cosa varia                          | Punti |
 |----------------|--------------------------------------|-------|
@@ -83,14 +84,16 @@ python3 scripts/make_table.py      # genera tabelle (csv+md) e grafici in result
 | `rand_density` | numero di archi (n=10000 fisso)      | 4     |
 | `grid`         | lato della griglia (50x50 -> 300x300) | 5     |
 
-La famiglia `grid` e stata portata da 3 a 5 punti per essere allineata alle
-altre famiglie di scaling (stesso numero di grafi/run, stesso ordine di
-grandezza di nodi in cima alla scala).
 
-## Output in `results/`
 
-Per ogni tabella vengono generati solo `.csv` (dato grezzo) e `.md`
-(per il report) — il `.txt` ridondante e stato rimosso. Vengono mantenute
-sia le tabelle di deviazione standard (`*_table_std`) sia le tabelle sui
-contatori interni (`counter_*_mean`, utili per capire *perche* un'euristica
-e piu veloce, non solo *quanto*).
+## Output e report generati in results/
+
+I risultati prodotti dallo script di elaborazione non contengono file di testo ridondanti, ma si concentrano su formati utili alla stesura di report e documentazione:
+
+.csv: Dati grezzi ideali per ulteriori elaborazioni esterne o grafici personalizzati.
+
+.md: Tabelle formattate in Markdown pronte per essere copiate nel report finale.
+
+Tabelle delle Deviazioni Standard (*_table_std): Per analizzare la stabilità e la varianza dei tempi di esecuzione.
+
+Tabelle dei Contatori Interni (counter_*_mean): Registrano metriche architetturali delle strutture dati (es. numero effettivo di confronti ed exchange). Fondamentali per comprendere perché un heap si comporta meglio di un altro al di là del semplice tempo di CPU.
