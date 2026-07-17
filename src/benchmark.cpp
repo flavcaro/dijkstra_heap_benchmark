@@ -149,11 +149,11 @@ int main() {
         {CaseType::Random, "rand_density", "rand_dens_m200000", 10000, 200000, 0, 0, 0, 9001, 0},
 
         // FAMIGLIA 5: GRID (5 punti, come le altre famiglie di scaling)
-        {CaseType::Grid, "grid", "grid_50x50", 0, 0, 0, 50, 50, 11001, 0},
-        {CaseType::Grid, "grid", "grid_100x100", 0, 0, 0, 100, 100, 12001, 0},
-        {CaseType::Grid, "grid", "grid_170x170", 0, 0, 0, 170, 170, 13001, 0},
-        {CaseType::Grid, "grid", "grid_240x240", 0, 0, 0, 240, 240, 14001, 0},
-        {CaseType::Grid, "grid", "grid_300x300", 0, 0, 0, 300, 300, 15001, 0}
+        {CaseType::Grid, "grid", "grid_250x250", 0, 0, 0, 250, 250, 11001, 0},
+        {CaseType::Grid, "grid", "grid_500x500", 0, 0, 0, 500, 500, 12001, 0},
+        {CaseType::Grid, "grid", "grid_750x750", 0, 0, 0, 750, 750, 13001, 0},
+        {CaseType::Grid, "grid", "grid_1000x1000", 0, 0, 0, 1000, 1000, 14001, 0},
+        {CaseType::Grid, "grid", "grid_1150x1150", 0, 0, 0, 1150, 1150, 15001, 0}
     };
 
     std::ofstream csv("results/benchmark_results.csv");
