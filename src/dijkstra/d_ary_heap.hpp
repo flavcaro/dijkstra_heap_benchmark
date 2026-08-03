@@ -7,6 +7,7 @@
 // Min-heap d-ario.
 // Ogni nodo ha fino a D figli. (default D=4)
 // Supporta push, top, pop e decrease-key tramite handle
+//è basato su array e no si alberi
 template <typename Key, typename Value, int D = 4>
 class DAryHeap {
     static_assert(D >= 2, "D must be at least 2");
@@ -21,7 +22,7 @@ public:
     };
 
     // Handle: un puntatore al nodo nell'heap
-    // usato per decrease-key in O(log n) senza dover reinserire duplicati
+    // usato per decrease-key in O(1) senza dover reinserire duplicati
     using Handle = Node*;
 
     DAryHeap() = default;
@@ -33,7 +34,9 @@ public:
         }
     }
 
-    // Non permette copie per evitare problemi di gestione della memoria
+    // Non permette copie dell'heap
+    //perchè copieremmo solo i puntatori ai nodi
+    //ci sarebbero due heap che puntano a stessi nodi in RAM, causando problemi di gestione della memoria
     DAryHeap(const DAryHeap&) = delete;
     DAryHeap& operator=(const DAryHeap&) = delete;
 
@@ -57,7 +60,7 @@ public:
     }
 
     // Inserisce un nuovo nodo con chiave e valore specificati.
-    // Restituisce un handle al nodo inserito, che può essere usato per decrease-key
+    // Restituisce un handle al nodo inserito
     // La complessità è O(log n) nel caso peggiore, ma in media è più veloce grazie alla struttura d-aria
     Handle push(const Key& key, const Value& value) {
         Node* node = new Node{key, value, static_cast<int>(heap_.size())};
@@ -81,10 +84,16 @@ public:
             delete root;
             return;
         }
+        
+        //questo si fa perchè togliere un elemento nel mezzo 
+        //di un vector è costoso (bisogna spostare tutti gli elementi successivi)
+        //togliere dalla fine è istantaneo O(1) e poi si ripristina la proprietà di heap con sift_down
 
         // Sostituisce la radice con l'ultimo elemento
         heap_[0] = heap_.back();
+        //aggiorna il suo nuovo indice interno
         heap_[0]->index = 0;
+        //rimuovi l'ultima posizione (ora duplicata)
         heap_.pop_back();
 
         delete root;
@@ -111,7 +120,8 @@ private:
 //rappresentazione dell'heap come vettore di puntatori a nodi
     std::vector<Node*> heap_;
 
-    //indice del padre dell'i-esimo nodo
+    //nel d-ary heap non servono puntatori per sapere chi è il genitore p il figlio di un nodo
+    //si fa un calcolo matematico sull'indice i, posizione
     static int parent(int i) {
         return (i - 1) / D;
     }
@@ -142,6 +152,7 @@ private:
     }
 
     //scende l'heap a partire dall'i-esimo nodo per ripristinare la proprietà di heap
+    //guarda tutti i D figli del nodo (4), se un oha la chiave minore del nodo corrente li scambia e continua a scendere
     void sift_down(int i) {
         while (true) {
             int best = i;

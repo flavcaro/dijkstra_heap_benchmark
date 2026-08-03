@@ -16,13 +16,18 @@
 #include <vector>
 
 //stress-test
+//Si crea una quarta coda di riferimento (ReferenceQueue) che implementa le stesse operazioni in modo semplice e lineare
+//Si eseguono le stesse operazioni sulle quattro code e si confrontano i risultati
+//questo serve a capire se le implementazioni dell'heap sono corrette
 namespace {
 
 using Key = int;
 using Value = int;
 using Item = std::pair<Key, Value>;
 
+//singolo passo del test: può essere inserimento, decrease-key o pop
 struct Operation {
+    //kind dice quale delle tre, id è l'identificativo dell'elemento, key è la chiave (distanza) associata all'elemento
     enum class Kind {
         Insert,
         DecreaseKey,
@@ -34,7 +39,7 @@ struct Operation {
     Key key;
 };
 
-// 1. Coda di riferimento, usata come verità di confronto
+//Coda di riferimento, usata come verità di confronto
 //vettore non ordinato di coppie (chiave, id) con ricerca lineare O(N) per decrease-key
 class ReferenceQueue {
 public:
@@ -58,6 +63,7 @@ public:
         if (data_.empty()) {
             throw std::runtime_error("ReferenceQueue is empty");
         }
+        //per trovare il minimo scorre tutto il vettore e confronta le chiavi, O(N)
         return *std::min_element(data_.begin(), data_.end(), [](const Item& a, const Item& b) {
             if (a.first != b.first) {
                 return a.first < b.first;
@@ -88,7 +94,7 @@ private:
     std::vector<Item> data_;
 };
 
-// 2. Wrapper per Binary heap "lazy" (priority_queue con lazy deletion)
+//Wrapper per Binary heap "lazy" (priority_queue con lazy deletion)
 class BinaryLazyQueue {
 public:
     Value push(Key key) {
@@ -111,6 +117,7 @@ public:
     }
 
     Item top() {
+        //prune scarta i duplicati pbsoleti prima di leggere il top
         prune();
         if (pq_.empty()) {
             throw std::runtime_error("BinaryLazyQueue is empty");
@@ -171,7 +178,8 @@ private:
     std::size_t size_ = 0;
 };
 
-// 3. Wrapper per d-ary heap e pairing heap, con gestione degli handle per decrease-key
+//Wrapper generico per d-ary heap e pairing heap, con gestione degli handle per decrease-key
+//il Wrapper tiene un vettore di handles per ricordare dove si trova ogni id nell'heap
 template <typename Heap>
 class HeapQueue {
 public:
@@ -220,6 +228,7 @@ private:
     std::vector<typename Heap::Handle> handles_;
 };
 
+// Configurazione del test: numero totale di operazioni, numero di inserimenti, decrease-key e pop, seme per la generazione casuale
 struct Config {
     int total_ops = 100;
     int insert_ops = 30;
@@ -479,12 +488,15 @@ int main(int argc, char** argv) {
             }
         }
 
+        //crea le quattro code
         ReferenceQueue reference;
         BinaryLazyQueue binary;
         HeapQueue<DAryHeap<Key, Value, 4>> dary;
         HeapQueue<PairingHeap<Key, Value>> pairing;
 
         int op_count = 0;
+        //per ogni operazione del piano, la esegue in parallelo sulle 4 code
+        //e verifica che diano sempre lo stesso risultato
         for (const Operation& op : plan) {
             op_count++;
             if (op.kind == Operation::Kind::Insert) {

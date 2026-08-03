@@ -6,12 +6,8 @@
 #include <vector>
 
 // Implementazione di un Pairing Heap minimo.
-// La struttura supporta:
-// - inserimento di un elemento
-// - accesso al minimo
-// - estrazione del minimo
-// - decrease-key tramite handle al nodo
 template <typename Key, typename Value, typename Compare = std::less<Key>>
+
 class PairingHeap {
 public:
     //Nodo del pairing heap
@@ -28,6 +24,7 @@ public:
         Node* sibling;
         Node* parent;
 
+        //costruttore del nodo, inizializza i puntatori a nullptr
         Node(const Key& k, const Value& v)
             : key(k), value(v), child(nullptr), sibling(nullptr), parent(nullptr) {}
     };
@@ -37,6 +34,7 @@ public:
 
     PairingHeap() : root_(nullptr), size_(0), comp_(Compare()) {}
 
+    //distruttore
     ~PairingHeap() {
         destroy(root_);
     }
@@ -62,14 +60,15 @@ public:
     // Inserisce un nuovo elemento con chiave e valore specificati
     // restituendo un handle al nodo creato
     Handle push(const Key& key, const Value& value) {
+        //allocazione del nodo in RAM
         Node* node = new Node(key, value);
-        //l'heap crea un nuovo nodo e lo unisce alla radice dell'heap esistente
+        //si fonde il nodo con l'heap esistente
         root_ = meld(root_, node);
         ++size_;
         return node;
     }
 
-    //Estrae il nodo con chiave minima
+    //Estrae il nodo con chiave minima, O(logn) ammortizzato
     //Dopo la rimozione, i figli del nodo rimosso vengono uniti in un nuovo pairing heap
     void pop() {
         if (!root_) {
@@ -79,6 +78,7 @@ public:
         Node* old_root = root_;
 
         if (!root_->child) {
+            // Se non ci sono figli, l'heap diventa vuoto
             root_ = nullptr;
         } else {
             root_ = two_pass_meld(root_->child);
@@ -91,7 +91,7 @@ public:
         --size_;
     }
 
-    // Decrease-key: dato un handle al nodo e una nuova chiave, aggiorna la chiave del nodo
+    // Decrease-key: dato un handle al nodo e una nuova chiave, aggiorna la chiave del nodo O(1)
     // Se la nuova chiave è minore di quella attuale, il nodo viene spostato nella posizione corretta nel pairing heap
     void decrease_key(Handle node, const Key& new_key) {
         if (!node) {
@@ -111,6 +111,7 @@ public:
         }
 
         // Se la nuova chiave è minore di quella del genitore, taglia il nodo e uniscilo alla radice
+        //cut + meld = O(1)
         if (node->parent && comp_(node->key, node->parent->key)) {
             cut(node);
             root_ = meld(root_, node);
@@ -136,6 +137,7 @@ private:
         Node* child = node->child;
         while (child) {
             Node* next = child->sibling;
+            //elimina ricorsivamente ogni figlio
             destroy(child);
             child = next;
         }
@@ -143,17 +145,19 @@ private:
         delete node;
     }
 
-    // Unisce due alberi di pairing heap
+    // Unisce due alberi di pairing heap O(1)
     //restituisce la radice del nuovo albero risultante
     Node* meld(Node* a, Node* b) {
         if (!a) return b;
         if (!b) return a;
 
+        //a quello con chiave minore diventa il genitore
         if (comp_(b->key, a->key)) {
             std::swap(a, b);
         }
 
         b->parent = a;
+        //b si mette in testa alla lista figli di a
         b->sibling = a->child;
         a->child = b;
 

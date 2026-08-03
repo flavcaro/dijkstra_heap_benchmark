@@ -12,6 +12,9 @@
 // A differenza della versione con binary heap "lazy",
 // qui viene utilizzata l'operazione decrease-key per aggiornare
 // le distanze in modo efficiente.
+
+//inline: invece di saltare all'indirizzo in memoria della funzione
+//copia il suo codice direttamente nel punto in cui viene chiamata, riducendo l'overhead della chiamata di funzione 
 inline DijkstraResult dijkstra_pairing_heap(const Graph& g, int source, DijkstraStats* stats = nullptr) {
     int n = static_cast<int>(g.size());
 

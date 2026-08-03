@@ -5,8 +5,7 @@
 #include <cmath>
 #include <iostream>
 
-int main() {
-    // Grafo di test:
+ // Grafo di test:
     //
     // 0 -> 1 (2)
     // 0 -> 2 (5)
@@ -26,6 +25,7 @@ int main() {
 
     [OK] Le distanze coincidono.
     */
+int main() {
 
     Graph g = make_graph(5);
 
@@ -52,6 +52,7 @@ int main() {
                   << res_binary.dist[i] << "\t\t"
                   << res_pairing.dist[i] << "\n";
 
+        //fabs: calcola il valore assoluto della differenza tra le due distanze e lo confronta con un piccolo epsilon 
         if (std::fabs(res_binary.dist[i] - res_pairing.dist[i]) > EPS) {
             ok = false;
         }

@@ -7,12 +7,15 @@
 
 
 // Genera un grafo casuale Erdős-Rényi (G(V, M)) con pesi uniformi e casuali sugli archi
+//riceve n nodi e m archi, e un seed per la generazione casuale
 inline Graph random_graph(int n, int m, unsigned int seed) {
     if (n <= 0) throw std::invalid_argument("Number of nodes must be positive");
     
     Graph g(static_cast<size_t>(n));
     std::mt19937 rng(seed);
     std::uniform_int_distribution<int> weight_dist(1, 100);
+    //tetto massimo di archi senza duplicati e senza self loop
+    //perchè è diretto e ogni coppia ordinata (u,v) è un arco distinto
     std::uniform_int_distribution<int> node_dist(0, n - 1);
 
     int edges_created = 0;
@@ -20,13 +23,17 @@ inline Graph random_graph(int n, int m, unsigned int seed) {
     long long max_edges = static_cast<long long>(n) * (n - 1);
     int target_edges = static_cast<int>(std::min(static_cast<long long>(m), max_edges));
 
-    //estrae coppie di nodi pseudo-casuali (Marsenne Twister) finché non ha creato il numero desiderato di archi
+    //estrae coppie di nodi u,v pseudo-casuali (Marsenne Twister) finché non ha creato il numero desiderato di archi
+    //questo approccio degrada per m sempre più grandi vicini a max_edge
+    //perchè la probabilità di estrarre una coppia già presente aumenta
     while (edges_created < target_edges) {
         int u = node_dist(rng);
         int v = node_dist(rng);
 
         if (u != v) {
             // Controlla se l'arco (u, v) esiste già per evitare duplicati
+            //altrimenti scorre la lista di adiacenza di u per vedere se v è già presente
+            //se non esiste lo inserisce con un peso casuale tra 1 e 100
             auto it = std::find_if(g[u].begin(), g[u].end(), [v](const Edge& e) {
                 return e.target == v;
             });
@@ -42,6 +49,7 @@ inline Graph random_graph(int n, int m, unsigned int seed) {
 }
 
 // Genera un grafo Scale-Free usando il modello di Barabási-Albert
+//riceve n e a ttachment, e un seed per la generazione casuale
 inline Graph barabasi_albert_graph(int n, int attachment, unsigned int seed) {
     if (n <= 0 || attachment <= 0 || attachment >= n) {
         throw std::invalid_argument("Invalid parameters for Barabasi-Albert graph");

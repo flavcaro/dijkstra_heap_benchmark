@@ -1,10 +1,10 @@
-//impedisce che quetso file header venga incluso piu+ù di una volta nello stesso file sorgente
+//impedisce che questo file header venga incluso più di una volta nello stesso file sorgente
 #pragma once
 
 #include <vector>
 #include <stdexcept>
 
-// Arco del grafo con nomi uniformati per i generatori e Dijkstra
+// Arco del grafo
 struct Edge {
     int target; // Nodo di destinazione
     double weight; // Peso dell'arco ('w')
@@ -16,7 +16,7 @@ struct Edge {
 //il vettore interno contiene gli archi uscenti dal nodo sorgente (lista di adicenza)
 using Graph = std::vector<std::vector<Edge>>;
 
-//Creazione grafo con n nodi (elementi)
+//Creazione grafo con n nodi (n cassetti vuoti senza archi)
 //ogni elemento è una lista vuota di archi  
 inline Graph make_graph(int n) {
     if (n < 0) {
@@ -33,10 +33,12 @@ inline void add_directed_edge(Graph& g, int u, int v, double w) {
     if (w < 0) {
         throw std::invalid_argument("Dijkstra requires non-negative weights");
     }
+    //vai al "cassetto" del nodo u e aggiungi in fondo della lista di adiacenza un nuovo arco verso v con peso w
     g[static_cast<size_t>(u)].push_back(Edge{v, w});
 }
 
 // Aggiunge un arco non orientato tra i nodi u e v con peso w
+//per garantire che il grafo sia raggiungibile in entrambe le direzioni
 inline void add_undirected_edge(Graph& g, int u, int v, double w) {
     add_directed_edge(g, u, v, w);
     add_directed_edge(g, v, u, w);

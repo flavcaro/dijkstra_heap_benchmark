@@ -11,6 +11,9 @@
 #include <vector>
 #include <algorithm> 
 
+//Genera i grafi, esegue le tre versioni di Dijkstra e misura i tempi scrivendo in un file CSV
+
+
 // Definiamo i casi sperimentali per il benchmark
 struct BenchmarkCase {
     std::string family;
@@ -21,13 +24,14 @@ struct BenchmarkCase {
     int source;
 };
 
+//Etichetta che dice "che tipo di grafo genero per questo caso di benchmark"
 enum class CaseType {
     BarabasiAlbert,
     Random,
     Grid
 };
 
-// Struttura di supporto per configurare le famiglie di grafi sintetici
+//Configurazione grezza, contiene tuttii parametri per generare il grafo e per eseguire Dijkstra
 struct ExtendedCase {
     CaseType type;
     std::string family;
@@ -41,6 +45,8 @@ struct ExtendedCase {
     int source;
 };
 
+//conta quanti archi tot ha il grafo, sommando la dimensione di ogni lista di adiacenza
+//serve per il log e per il CSV
 static std::size_t directed_edge_count(const Graph& g) {
     std::size_t edges = 0;
     for (const auto& adj : g) {
@@ -49,9 +55,10 @@ static std::size_t directed_edge_count(const Graph& g) {
     return edges;
 }
 
-template <typename Solver>
+//template -> funziona per qualsiasi funzione di Dijkstra gli viene passata come parametro (binary, pairing, d-ary)
 // Funzione per eseguire l'algoritmo di Dijkstra e registrare i risultati nel CSV
 //usa chrono per il tempo e raccoglie i contatoti statistici da DijkstraStats
+template <typename Solver>
 void run_algorithm(std::ofstream& csv,
                    const BenchmarkCase& test,
                    const Graph& g,
@@ -59,12 +66,14 @@ void run_algorithm(std::ofstream& csv,
                    int graph_id,
                    int seed,
                    int runs,
+                   //Solver&& significa "accetto qualsiasi cosa che si comporta come una funzione di Dijkstra"
                    Solver&& solver) {
     const std::size_t edge_count = directed_edge_count(g);
 
     for (int run = 1; run <= runs; ++run) {
         DijkstraStats stats;
 
+        //cronometra la chiamata dell'algoritmo di Dijkstra e raccoglie le statistiche
         auto start = std::chrono::steady_clock::now();
         DijkstraResult result = solver(g, test.source, &stats);
         auto end = std::chrono::steady_clock::now();
@@ -121,6 +130,7 @@ int main() {
 
     std::filesystem::create_directories("results");
 
+    //definisce tutti i casi sperimentali da eseguire, con parametri per generare i grafi e per Dijkstra
     std::vector<ExtendedCase> cases = {
         // FAMIGLIA 1: BARABASI-ALBERT SCALING
         {CaseType::BarabasiAlbert, "ba_scaling", "ba_scaling_n1000_a4", 1000, 0, 4, 0, 0, 1001, 0},
@@ -156,6 +166,7 @@ int main() {
         {CaseType::Grid, "grid", "grid_1150x1150", 0, 0, 0, 1150, 1150, 15001, 0}
     };
 
+    //apre il CSV e scrive l'intestazione con tutte le colonne
     std::ofstream csv("results/benchmark_results.csv");
     if (!csv) {
         std::cerr << "Cannot open results/benchmark_results.csv\n";
@@ -166,6 +177,7 @@ int main() {
         << ",pq_pushes,pq_pops,decrease_key_calls,edge_relax_attempts,successful_relaxations"
         << ",stale_entries_discarded,settled_nodes\n";
 
+    //per ogni famiglia di grafi e dimensioni:
     for (const auto& test : cases) {
         const int actual_graphs = graphs_per_case;
 
@@ -173,7 +185,9 @@ int main() {
                   << "Processing case: " << test.dataset_name << " (Family: " << test.family << ")\n"
                   << "==================================================\n";
 
+        //10 grafi diversi per ogni configurazione di benchmark (stesso n, stesso attachment, ma seed diverso)
         for (int graph_id = 1; graph_id <= actual_graphs; ++graph_id) {
+            //calcola un seed diverso
             int seed = test.base_seed + graph_id - 1;
             Graph g;
 

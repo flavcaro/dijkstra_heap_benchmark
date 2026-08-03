@@ -21,12 +21,17 @@ struct DijkstraResult {
 };
 
 struct DijkstraStats {
+    //contatori utili per analizzare le prestazioni dell'algoritmo
     std::size_t pq_pushes = 0;
     std::size_t pq_pops = 0;
     std::size_t decrease_key_calls = 0;
+    //tentativi di rilassamento degli archi
     std::size_t edge_relax_attempts = 0;
+    //rilassamenti riusciti
     std::size_t successful_relaxations = 0;
+    //nodi scartati per essere obsoleti (lazy deletion)
     std::size_t stale_entries_discarded = 0;
+    //nodi finalizzati
     std::size_t settled_nodes = 0;
 };
 
@@ -37,8 +42,8 @@ inline DijkstraResult dijkstra_binary_heap_lazy(const Graph& g, int source, Dijk
     if (source < 0 || source >= n) {
         throw std::out_of_range("Invalid source node");
     }
-
     
+
     const double INF = std::numeric_limits<double>::infinity();
 
     //inizializza distanze a infinito e predecessori a -1
@@ -48,10 +53,13 @@ inline DijkstraResult dijkstra_binary_heap_lazy(const Graph& g, int source, Dijk
     if (stats) {
         *stats = {};
     }
-
-    using PQItem = std::pair<double, int>; // elemento della priority queue (distance, node)
-    //priotiry queue come min-heap
+    
+    //creazione priority queue come min-heap
     //memorizza coppie (distanza, nodo)
+    using PQItem = std::pair<double, int>; 
+    //PQItem-> tipo degli elementi che metto in coda
+    //std::vector<PQItem> -> struttura interna usata per memorizzare gli elementi
+    //std::greater<PQItem> -> ordine di estrazione
     std::priority_queue<PQItem, std::vector<PQItem>, std::greater<PQItem>> pq;
 
     dist[source] = 0.0;
@@ -61,7 +69,7 @@ inline DijkstraResult dijkstra_binary_heap_lazy(const Graph& g, int source, Dijk
     }
 
     //ciclo principale dell'algoritmo
-    //estrai il nodo con distanza minima dalla priority queue finche non è vuota
+    //estrazione del nodo con distanza minima dalla priority queue finche non è vuota
     while (!pq.empty()) {
         auto [du, u] = pq.top();
         pq.pop();
@@ -85,10 +93,12 @@ inline DijkstraResult dijkstra_binary_heap_lazy(const Graph& g, int source, Dijk
         //rilassamento degli archi uscenti da u
         //per vedere se possiamo migliorare la distanza di un nodo v adiacente a u
         for (const auto& e : g[u]) {
+        
             int v = e.target;
             if (stats) {
                 ++stats->edge_relax_attempts;
             }
+            //quanto costerebbe raggiungere v passando per u
             double nd = dist[u] + e.weight;
 
             if (nd < dist[v]) {
