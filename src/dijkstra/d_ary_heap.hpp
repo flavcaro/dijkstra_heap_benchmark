@@ -61,7 +61,7 @@ public:
 
     // Inserisce un nuovo nodo con chiave e valore specificati.
     // Restituisce un handle al nodo inserito
-    // La complessità è O(log n) nel caso peggiore, ma in media è più veloce grazie alla struttura d-aria
+    // La complessità è O(log4 n) nel caso peggiore, ma in media è più veloce grazie alla struttura d-aria
     Handle push(const Key& key, const Value& value) {
         Node* node = new Node{key, value, static_cast<int>(heap_.size())};
         heap_.push_back(node);
